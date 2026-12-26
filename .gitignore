@@ -1,0 +1,9 @@
+# Python
+.venv/
+__pycache__/
+
+# macOS
+.DS_Store
+
+# Passwords and local settings
+.env

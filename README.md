@@ -1,62 +1,72 @@
-# Weather ETL Pipeline
+# Riga Weather Data Pipeline
 
-## Project Overview
+A small data pipeline in Python and PostgreSQL. It collects hourly temperatures for Riga, saves them to a CSV file and loads them into a database, where they can be analysed with SQL.
 
-This project demonstrates a simple ETL pipeline using Python and PostgreSQL.
+```
+Open-Meteo API  →  extract_weather.py  →  data/weather.csv  →  load_weather.py  →  PostgreSQL
+```
 
-The pipeline:
+## What it does
 
-1. Extracts real-time weather data from the Open-Meteo API
-2. Transforms JSON responses into structured data
-3. Saves weather information into CSV files
-4. Loads weather records into PostgreSQL
+1. **Extract:** asks the free [Open-Meteo API](https://open-meteo.com/) for the last 7 days of hourly temperatures. No API key is needed.
+2. **Transform:** turns the JSON answer into simple rows, and removes empty values and hours that are still a forecast.
+3. **Load:** inserts the rows into PostgreSQL with parameterized SQL. Hours that are already saved are skipped, so it is safe to run again.
 
-## Technologies
+## How to run it
 
-- Python
-- Requests
-- PostgreSQL
-- psycopg2
-- CSV
+You need Python 3 and PostgreSQL installed and running. Run these commands in a terminal on macOS or Linux.
 
-## Project Structure
+**1. Download the project and install the Python packages**
 
-weather-etl-pipeline/
+```bash
+git clone https://github.com/hoshim88/weather-etl-pipeline.git
+cd weather-etl-pipeline
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-├── data/
+**2. Create the database and the table**
 
-├── scripts/
+```bash
+createdb weather_db
+psql -d weather_db -f sql/create_tables.sql
+```
 
-│ ├── extract_weather.py
+If `weather_db` already exists, skip the first command.
 
-│ └── load_weather.py
+**3. Run the pipeline**
 
-├── sql/
+```bash
+python scripts/extract_weather.py
+python scripts/load_weather.py
+```
 
-├── requirements.txt
+**4. See the result:** the lowest, average and highest temperature for each day
 
-└── README.md
+```bash
+psql -d weather_db -f sql/daily_summary.sql
+```
 
-## Example Workflow
+The database connection uses your computer username by default. If your PostgreSQL needs a different user or a password, set them first:
 
-Open-Meteo API
+```bash
+export PGUSER=your_user
+export PGPASSWORD=your_password
+```
 
-↓
+## Project structure
 
-Python
+| File | Purpose |
+|---|---|
+| `scripts/extract_weather.py` | Gets the data from the API and writes the CSV |
+| `scripts/load_weather.py` | Reads the CSV and loads it into PostgreSQL |
+| `sql/create_tables.sql` | Creates the `weather_readings` table |
+| `sql/daily_summary.sql` | Example query: daily minimum, average and maximum |
+| `data/weather.csv` | Output of the latest run |
+| `requirements.txt` | Python packages the project needs |
 
-↓
+## Good to know
 
-CSV
-
-↓
-
-PostgreSQL
-
-## Skills Demonstrated
-
-- REST API integration
-- JSON parsing
-- CSV processing
-- PostgreSQL database operations
-- ETL pipeline development
+- All times are in UTC.
+- Open-Meteo temperatures come from weather models for the chosen location, not from one physical weather station.
